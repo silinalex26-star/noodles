@@ -19,7 +19,7 @@ jobs:
           python3 -c '
           import urllib.request, urllib.parse, base64
 
-          URL = "https://link.ircdn.org/sub/djMsMTMzNzYzLDE3OTUzNDAxMDc.yVzUTu7Tt2eUBGZ6RA4K86KupPhSQHiPc20wcq1icpo"
+          URL = "${{ secrets.ORIGINAL_SUB_URL }}"
           OLD_HOST = "render.com"
           NEW_HOST = "github.com"
 
