@@ -47,3 +47,4 @@ jobs:
           git add sub.txt
           git commit -m "Update sub" || exit 0
           git push
+          base64 -w 0 sub.txt > sub_b64.txt && mv sub_b64.txt sub.txt
