@@ -1,26 +1,9 @@
-name: Update VPN Sub
-
-on:
-  schedule:
-    # Запуск каждые 30 минут (можно поменять на */15 для 15 минут)
-    - cron: '*/720 * * * *'
-  workflow_dispatch: # Позволяет запускать вручную кнопкой
-
-permissions:
-  contents: write
-
-jobs:
-  update:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
       - name: Fetch and replace host
         run: |
           python3 -c '
-          import urllib.request, base64
+          import urllib.request, urllib.parse, base64
 
-          # ТВОИ ДАННЫЕ (поменяй на свои):
+          # ТВОИ ДАННЫЕ (вписывай только сам домен, без https:// и слэшей!):
           URL = "https://link.ircdn.org/sub/djMsMTMzNzYzLDE3OTUzNDAxMDc.yVzUTu7Tt2eUBGZ6RA4K86KupPhSQHiPc20wcq1icpo"
           OLD_HOST = "render.com"
           NEW_HOST = "github.com"
@@ -28,25 +11,19 @@ jobs:
           req = urllib.request.Request(URL, headers={"User-Agent": "v2rayNG/1.8.5"})
           raw = urllib.request.urlopen(req).read().decode("utf-8").strip()
 
-          # Проверяем, в Base64 ли ответ
+          # Расшифровываем Base64, если подписка пришла в нем
           try:
-              decoded = base64.b64decode(raw).decode("utf-8")
-              if "://" in decoded:
-                  fixed = decoded.replace(OLD_HOST, NEW_HOST)
-                  result = base64.b64encode(fixed.encode("utf-8")).decode("utf-8")
-              else:
-                  result = raw.replace(OLD_HOST, NEW_HOST)
+              raw_padded = raw + "=" * ((4 - len(raw) % 4) % 4)
+              decoded = base64.b64decode(raw_padded).decode("utf-8")
+              text = decoded if "://" in decoded else raw
           except Exception:
-              result = raw.replace(OLD_HOST, NEW_HOST)
+              text = raw
 
+          # Убираем возможное URL-кодирование (например %2F) и меняем хост
+          unquoted_text = urllib.parse.unquote(text)
+          fixed_text = unquoted_text.replace(OLD_HOST, NEW_HOST)
+
+          # Сохраняем в открытом виде (vless://...), Happ и v2rayNG это понимают
           with open("sub.txt", "w", encoding="utf-8") as f:
-              f.write(result)
+              f.write(fixed_text)
           '
-
-      - name: Save file
-        run: |
-          git config user.name "Bot"
-          git config user.email "bot@github.com"
-          git add sub.txt
-          git commit -m "Update sub" || exit 0
-          git push
